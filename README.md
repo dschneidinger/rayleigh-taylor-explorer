@@ -1,5 +1,7 @@
 # Rayleigh–Taylor Explorer
 
+**Live:** <https://dschneidinger.github.io/rayleigh-taylor-explorer/>
+
 An interactive MHD simulation for PHYS M122 Week 10 ("Heavy Fluid on Top: Rayleigh–Taylor
 and Ballooning"). Students watch a heavy fluid sitting on a light one in gravity, with a
 magnetic field at any angle to the ripple, and compare the run with the worksheet's
