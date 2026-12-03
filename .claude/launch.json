@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rt-explorer",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["scripts/serve.py", "8124"],
+      "port": 8124
+    }
+  ]
+}

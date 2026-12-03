@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rayleigh–Taylor Explorer</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Rayleigh–Taylor Explorer</h1>
+        <p class="subtitle">Heavy fluid on top, with a magnetic field · M122 Week 10</p>
+      </div>
+      <div class="transport" role="group" aria-label="Playback">
+        <button id="play" type="button" class="primary" title="Play / pause (Space)">▶ Play</button>
+        <button id="reset" type="button" title="Back to t = 0 (R)">↺ Reset</button>
+        <label class="speed">Speed
+          <select id="speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5" selected>0.5×</option>
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+          </select>
+        </label>
+        <span class="clock" id="clock">t = 0.00</span>
+        <button id="share" type="button" title="Copy a link to this setup">🔗 Link</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="stage-col">
+        <div class="predict" id="predict" hidden>
+          <div class="predict-head"><span class="chip" id="predictTag"></span><strong id="predictTitle"></strong></div>
+          <p id="predictText"></p>
+          <details id="predictReveal"><summary>What happens?</summary><p id="predictExplain"></p></details>
+        </div>
+
+        <div class="stages" id="stages">
+          <figure class="stage">
+            <figcaption><span id="mainCaption">Your settings</span></figcaption>
+            <div class="canvas-wrap">
+              <canvas id="mainCanvas" aria-label="Simulation: heavy-fluid fraction and field lines"></canvas>
+              <div class="badge g">g ↓</div>
+              <div class="badge status" id="mainStatus"></div>
+            </div>
+          </figure>
+          <figure class="stage" id="refStage">
+            <figcaption>Same start, <strong>no field</strong></figcaption>
+            <div class="canvas-wrap">
+              <canvas id="refCanvas" aria-label="Simulation without a magnetic field"></canvas>
+              <div class="badge g">g ↓</div>
+              <div class="badge status" id="refStatus"></div>
+            </div>
+          </figure>
+        </div>
+
+        <div class="legend" id="legend">
+          <span><i class="sw heavy"></i>heavy fluid ρ<sub>h</sub></span>
+          <span><i class="sw light"></i>light fluid ρ<sub>l</sub></span>
+          <span id="legLines"><i class="sw line"></i>field line of B<sub>∥</sub> (in the plane)</span>
+          <span id="legTubes"><i class="sw tube">⊙</i>field line of B<sub>⊥</sub> (out of the page)</span>
+        </div>
+
+        <div class="plots">
+          <figure class="plot-card">
+            <figcaption id="ampTitle">Ripple amplitude</figcaption>
+            <canvas id="ampPlot" class="plot"></canvas>
+            <div class="plot-key" id="ampKey"></div>
+          </figure>
+          <figure class="plot-card">
+            <figcaption>Linear theory: growth rate vs wavenumber</figcaption>
+            <canvas id="dispPlot" class="plot"></canvas>
+            <div class="plot-key" id="dispKey"></div>
+          </figure>
+        </div>
+      </section>
+
+      <aside class="panel">
+        <section class="card">
+          <h2>Worksheet setups</h2>
+          <div class="presets" id="presets"></div>
+        </section>
+
+        <section class="card">
+          <h2>Settings</h2>
+          <div class="control">
+            <span class="label">Which fluid is on top?</span>
+            <div class="seg" role="radiogroup" id="configSeg">
+              <button type="button" data-v="heavyTop" role="radio">Heavy on top</button>
+              <button type="button" data-v="lightTop" role="radio">Light on top</button>
+            </div>
+          </div>
+          <div class="control">
+            <label class="label" for="A">Atwood number <span class="val" id="Aval"></span></label>
+            <input type="range" id="A" min="0.05" max="0.95" step="0.05" />
+            <span class="hint">A = (ρ<sub>h</sub> − ρ<sub>l</sub>)/(ρ<sub>h</sub> + ρ<sub>l</sub>)</span>
+          </div>
+          <div class="control">
+            <label class="label" for="B">Field strength <span class="val" id="Bval"></span></label>
+            <input type="range" id="B" min="0" max="0.8" step="0.01" />
+            <span class="hint">as an Alfvén speed, v<sub>A</sub> = B/√(μ<sub>0</sub>ρ<sub>0</sub>)</span>
+          </div>
+          <div class="control">
+            <label class="label" for="theta">Angle between <b>B</b> and <b>k</b> <span class="val" id="thetaVal"></span></label>
+            <input type="range" id="theta" min="0" max="90" step="5" />
+            <div class="geom">
+              <svg id="geom" viewBox="0 0 220 120" role="img" aria-label="Top view of B relative to the ripple"></svg>
+              <p class="hint" id="geomText"></p>
+            </div>
+          </div>
+          <div class="control">
+            <span class="label">Initial ripple</span>
+            <div class="seg" role="radiogroup" id="initSeg">
+              <button type="button" data-v="single" role="radio">One wavelength</button>
+              <button type="button" data-v="noise" role="radio">Random mix</button>
+            </div>
+          </div>
+          <div class="control" id="mControl">
+            <label class="label" for="m">Wavelengths across the box <span class="val" id="mval"></span></label>
+            <input type="range" id="m" min="1" max="12" step="1" />
+          </div>
+          <label class="check"><input type="checkbox" id="compare" /> Run a no-field copy alongside</label>
+          <p class="hint">Changing a setting restarts the run from t = 0.</p>
+        </section>
+
+        <section class="card readout" id="readout" aria-live="polite"></section>
+
+        <section class="card">
+          <h2>Display</h2>
+          <label class="check"><input type="checkbox" id="lines" /> In-plane field lines (B<sub>∥</sub>)</label>
+          <label class="check"><input type="checkbox" id="tubes" /> Out-of-page field lines ⊙ (B<sub>⊥</sub>)</label>
+          <label class="check"><input type="checkbox" id="theory" /> Show linear theory (turn off to predict first)</label>
+          <details class="advanced">
+            <summary>Advanced</summary>
+            <div class="control">
+              <label class="label" for="nu">Viscosity ν</label>
+              <select id="nu">
+                <option value="0">0 (ideal)</option>
+                <option value="0.0001">1×10⁻⁴</option>
+                <option value="0.0005">5×10⁻⁴</option>
+                <option value="0.002">2×10⁻³</option>
+              </select>
+            </div>
+            <div class="control">
+              <label class="label" for="Nx">Grid</label>
+              <select id="Nx">
+                <option value="64">64 × 96 (fast)</option>
+                <option value="128">128 × 192</option>
+                <option value="256">256 × 384 (accurate, slow)</option>
+              </select>
+            </div>
+          </details>
+        </section>
+
+        <section class="card about">
+          <details>
+            <summary>What the simulation is (and isn't)</summary>
+            <ul>
+              <li><b>Geometry.</b> You see a vertical slice containing gravity and the ripple's wavevector <b>k</b> (the worksheet's <i>y</i>–<i>z</i> plane). Sides are periodic; top and bottom are free-slip walls.</li>
+              <li><b>Model.</b> 2D incompressible ideal MHD in the Boussinesq approximation: the density difference enters only through gravity. This gives the exact linear result ω² = −gkA + (<b>k</b>·<b>B</b>)²/μ<sub>0</sub>ρ<sub>0</sub> for every A, but it keeps bubbles and spikes symmetric. A real large-A run grows narrow falling spikes.</li>
+              <li><b>Field.</b> B<sub>∥</sub> = B cos θ lies in the slice and is frozen in (flux function ψ, so ∇·B = 0 exactly). B<sub>⊥</sub> = B sin θ points out of the page. Incompressible flow carries it without compressing it, so its pressure stays uniform and drops out. The ⊙ markers move with the fluid to show this.</li>
+              <li><b>Initial state.</b> At rest, with the interface and the frozen-in field lines displaced together, as in the linear eigenmode. So theory predicts h = h₀ cosh γt (unstable) or h₀ cos ωt (stable).</li>
+              <li><b>Accuracy.</b> The interface is about one grid cell thick, so short ripples grow a few percent to ~15% slower than the sharp-interface formula (diffuse interfaces really are more stable). Pick the 256 grid to see the gap shrink.</li>
+              <li><b>Units.</b> g = box width = ρ<sub>0</sub> = μ<sub>0</sub> = 1, where ρ<sub>0</sub> = (ρ<sub>h</sub> + ρ<sub>l</sub>)/2. Time is in units of √(L/g).</li>
+              <li><b>Numerics.</b> Vorticity–stream function: Arakawa Jacobian, limited upwind (MUSCL) transport of density and flux, FFT Poisson solve, SSP-RK3.</li>
+            </ul>
+          </details>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>
